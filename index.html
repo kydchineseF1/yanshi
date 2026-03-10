@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>白居易《燕詩》互動教學網</title>
+    
+    <!-- 載入 Tailwind CSS 用於排版與樣式 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 載入 React 和 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 載入 Babel 用於在瀏覽器中編譯 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        @keyframes fadeInUp {
+            0% { opacity: 0; transform: translateY(20px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-up {
+            animation: fadeInUp 0.4s ease-out forwards;
+        }
+        @keyframes bounce-sm {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+        .animate-bounce-sm {
+            animation: bounce-sm 2s infinite;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #fef3c7; }
+        ::-webkit-scrollbar-thumb { background: #d97706; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #b45309; }
+    </style>
+</head>
+<body class="bg-amber-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- 內建圖示組件 ---
+        const BookOpen = ({ size = 24, className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>;
+        const ListOrdered = ({ size = 24, className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>;
+        const Heart = ({ size = 24, className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>;
+        const MessageCircle = ({ size = 24, className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m3 21 1.9-5.7a8.5 8.5 0 1 1 3.8 3.8z"/></svg>;
+        const CheckCircle = ({ size = 24, className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>;
+        const XCircle = ({ size = 24, className = "", onClick }) => <svg onClick={onClick} xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>;
+        const RefreshCw = ({ size = 24, className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>;
+        const ArrowRight = ({ size = 24, className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>;
+        const Lightbulb = ({ size = 24, className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.9 1.2 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>;
+        const Edit3 = ({ size = 24, className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>;
+
+        // 共用的錯誤提示框組件
+        function ErrorModal({ isOpen, onClose, hint }) {
+            if (!isOpen) return null;
+            return (
+                <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[100] animate-fade-in-up px-4">
+                    <div className="bg-white p-6 rounded-2xl max-w-sm w-full border-l-8 border-red-500 shadow-2xl relative">
+                        <button onClick={onClose} className="absolute top-4 right-4 text-gray-400 hover:text-gray-700 transition">
+                            <XCircle size={24}/>
+                        </button>
+                        <h3 className="text-2xl font-bold text-red-600 mb-3 flex items-center">
+                            <XCircle className="mr-2" size={28}/> 答錯了！
+                        </h3>
+                        <div className="bg-red-50 p-4 rounded-lg mb-6 border border-red-100">
+                            <p className="text-gray-800 font-medium">💡 提示：</p>
+                            <p className="text-gray-700 mt-1">{hint}</p>
+                        </div>
+                        <button onClick={onClose} className="w-full bg-red-500 text-white px-4 py-3 rounded-lg hover:bg-red-600 font-bold text-lg transition shadow-md">
+                            再試一次
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        // --- 主程式開始 ---
+        function App() {
+            const [activeTab, setActiveTab] = useState(1);
+
+            return (
+                <div className="min-h-screen text-gray-800 font-sans selection:bg-amber-200 pb-12">
+                    <header className="bg-amber-700 text-white shadow-md sticky top-0 z-50">
+                        <div className="max-w-6xl mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center">
+                            <div className="flex items-center space-x-2 mb-4 md:mb-0">
+                                <BookOpen size={28} />
+                                <h1 className="text-2xl font-bold tracking-wider">白居易《燕詩》互動教學網</h1>
+                            </div>
+                            <nav className="flex space-x-1 bg-amber-800 p-1 rounded-lg overflow-x-auto w-full md:w-auto">
+                                <TabButton active={activeTab === 1} onClick={() => setActiveTab(1)} icon={<BookOpen size={18} />} text="第一階段：原文與字解" />
+                                <TabButton active={activeTab === 2} onClick={() => setActiveTab(2)} icon={<ListOrdered size={18} />} text="第二階段：內容與情感" />
+                                <TabButton active={activeTab === 3} onClick={() => setActiveTab(3)} icon={<Edit3 size={18} />} text="第三階段：手法分析" />
+                                <TabButton active={activeTab === 4} onClick={() => setActiveTab(4)} icon={<MessageCircle size={18} />} text="第四階段：反思與體裁" />
+                            </nav>
+                        </div>
+                    </header>
+
+                    <main className="max-w-6xl mx-auto px-4 py-8">
+                        {activeTab === 1 && <Tab1Vocabulary />}
+                        {activeTab === 2 && <Tab2Wrapper />}
+                        {activeTab === 3 && <Tab3Wrapper />}
+                        {activeTab === 4 && <Tab4Wrapper />}
+                    </main>
+                </div>
+            );
+        }
+
+        function TabButton({ active, onClick, icon, text }) {
+            return (
+                <button
+                    onClick={onClick}
+                    className={`flex items-center space-x-2 px-4 py-2 rounded-md transition-colors text-sm font-medium whitespace-nowrap ${
+                        active ? 'bg-white text-amber-800 shadow-sm' : 'text-amber-100 hover:bg-amber-600'
+                    }`}
+                >
+                    {icon}
+                    <span>{text}</span>
+                </button>
+            );
+        }
+
+        // ==========================================
+        // 第一階段：原文與字解
+        // ==========================================
+        function Tab1Vocabulary() {
+            const [selectedWord, setSelectedWord] = useState(null);
+            const [completedWords, setCompletedWords] = useState([]);
+            const [showExplanation, setShowExplanation] = useState(false);
+            const [errorModal, setErrorModal] = useState({ isOpen: false, hint: "" });
+
+            const vocabData = {
+                "翩翩": { options: ["輕盈", "緩慢", "肥胖"], correct: 0, explanation: "形容鳥類輕盈飛舞的樣子。這裡指燕子父母輕快地飛來飛去。", hint: "留意鳥類在空中飛行的姿態。" },
+                "銜": { options: ["手拿", "嘴含", "腳抓"], correct: 1, explanation: "用嘴巴含著。燕子用嘴銜泥巴來築巢。", hint: "燕子沒有手，牠們是用什麼器官搬運泥土的呢？" },
+                "孜孜": { options: ["安靜", "斷續", "雛鳥叫聲"], correct: 2, explanation: "這裏模擬雛鳥索食時連續不斷的叫聲。", hint: "小燕子很餓，所以發出的聲音應該是索求食物的叫聲。" },
+                "黃口": { options: ["黃嘴", "幼鳥", "老鳥"], correct: 1, explanation: "幼鳥的嘴邊常呈黃色，因此借代指「幼鳥」。", hint: "這是一個借代詞，用身體特徵來代表某個生長階段的燕子。" },
+                "敝": { options: ["鋒利", "乾淨", "破損"], correct: 2, explanation: "破損、壞掉。形容燕子父母因為不斷捕蟲，嘴和爪子都快要破損了。", hint: "過度使用嘴和爪子後，會產生什麼變化？" },
+                "須臾": { options: ["很久", "片刻", "幾天"], correct: 1, explanation: "片刻，極短的時間。形容燕子父母來回奔波非常頻密。", hint: "燕子父母很心急餵食，所以來回十次的時間應該是很短的。" },
+                "喃喃": { options: ["大叫", "低語", "唱歌"], correct: 1, explanation: "連續不斷地小聲說話。這裏形容燕子父母耐心地教導小燕子。", hint: "父母教導嬰兒說話時，通常會發出連續不斷的微小聲音。" },
+                "舉翅": { options: ["收翅", "傷翅", "張翅"], correct: 2, explanation: "張開翅膀，準備起飛。", hint: "「舉」有抬起、張開的意思。" },
+                "卻": { options: ["退回", "但是", "於是"], correct: 0, explanation: "退回。指燕子父母找不到孩子，只好退回、返回空巢中。", hint: "在古文中，「卻」很多時候解作後退或返回。" },
+                "啁啾": { options: ["鳥鳴", "哭泣", "風聲"], correct: 0, explanation: "鳥類細碎的叫聲。這裏指燕子父母悲傷的哀鳴。", hint: "這是一個象聲詞，形容鳥類發出的聲音。" },
+                "爾": { options: ["我", "他", "你"], correct: 2, explanation: "第二人稱代詞，指「你」或「你們」。這裏指燕子父母。", hint: "作者正在對著燕子說話，所以是第二人稱。" }
+            };
+
+            const poemLines = [
+                [{ text: "梁上有雙燕，" }, { text: "翩翩", isVocab: true }, { text: "雄與雌。" }],
+                [{ text: "銜", isVocab: true }, { text: "泥兩椽間，一巢生四兒。" }],
+                [{ text: "四兒日夜長，索食聲" }, { text: "孜孜", isVocab: true }, { text: "。" }],
+                [{ text: "青蟲不易捕，" }, { text: "黃口", isVocab: true }, { text: "無飽期。" }],
+                [{ text: "嘴爪雖欲" }, { text: "敝", isVocab: true }, { text: "，心力不知疲。" }],
+                [{ text: "須臾", isVocab: true }, { text: "十來往，猶恐巢中飢。" }],
+                [{ text: "辛勤三十日，母瘦雛漸肥。" }],
+                [{ text: "喃喃", isVocab: true }, { text: "教言語，一一刷毛衣。" }],
+                [{ text: "一旦羽翼長，引上庭樹枝；" }],
+                [{ text: "舉翅", isVocab: true }, { text: "不回顧，隨風四散飛。" }],
+                [{ text: "雌雄空中鳴，聲盡呼不歸；" }],
+                [{ text: "卻", isVocab: true }, { text: "入空巢裏，" }, { text: "啁啾", isVocab: true }, { text: "終夜悲。" }],
+                [{ text: "燕燕" }, { text: "爾", isVocab: true }, { text: "勿悲！" }, { text: "爾", isVocab: true }, { text: "當反自思：" }],
+                [{ text: "思" }, { text: "爾", isVocab: true }, { text: "為雛日，高飛背母時。" }],
+                [{ text: "當時父母念，今日" }, { text: "爾", isVocab: true }, { text: "應知！" }]
+            ];
+
+            const handleWordClick = (word) => {
+                setSelectedWord(word);
+                setShowExplanation(completedWords.includes(word));
+            };
+
+            const handleAnswer = (index) => {
+                if (index === vocabData[selectedWord].correct) {
+                    if (!completedWords.includes(selectedWord)) {
+                        setCompletedWords([...completedWords, selectedWord]);
+                    }
+                    setShowExplanation(true);
+                } else {
+                    setErrorModal({ isOpen: true, hint: vocabData[selectedWord].hint });
+                }
+            };
+
+            const resetTab = () => {
+                setCompletedWords([]);
+                setSelectedWord(null);
+                setShowExplanation(false);
+            };
+
+            return (
+                <div className="flex flex-col md:flex-row gap-8 relative">
+                    <ErrorModal isOpen={errorModal.isOpen} onClose={() => setErrorModal({ isOpen: false, hint: "" })} hint={errorModal.hint} />
+                    
+                    {/* Poem Display */}
+                    <div className="flex-1 bg-white p-8 rounded-xl shadow-lg border border-amber-100">
+                        <div className="flex justify-between items-center mb-6 border-b border-amber-200 pb-4">
+                            <h2 className="text-2xl font-bold text-amber-900">第一階段：原文與字解</h2>
+                            <div className="flex items-center space-x-4">
+                                <span className="text-sm font-bold bg-amber-100 text-amber-800 px-3 py-1 rounded-full">
+                                    已掌握字詞：{completedWords.length} / {Object.keys(vocabData).length}
+                                </span>
+                                <button onClick={resetTab} className="flex items-center text-sm font-bold text-amber-600 hover:text-amber-800 transition">
+                                    <RefreshCw size={16} className="mr-1"/> 重新挑戰
+                                </button>
+                            </div>
+                        </div>
+                        <div className="text-xl leading-loose tracking-wide font-serif text-gray-800 space-y-2">
+                            {poemLines.map((line, i) => (
+                                <div key={i} className="flex flex-wrap">
+                                    {line.map((part, j) => {
+                                        if (part.isVocab) {
+                                            const isCompleted = completedWords.includes(part.text);
+                                            const isSelected = selectedWord === part.text;
+                                            return (
+                                                <span
+                                                    key={j}
+                                                    onClick={() => handleWordClick(part.text)}
+                                                    className={`cursor-pointer font-bold mx-1 px-1 rounded transition-all duration-200 ${
+                                                        isCompleted 
+                                                            ? 'bg-green-100 text-green-800 hover:bg-green-200' 
+                                                            : 'bg-amber-200 text-amber-900 hover:bg-amber-300 animate-bounce-sm'
+                                                    } ${isSelected ? 'ring-2 ring-offset-2 ring-amber-500' : ''}`}
+                                                    title="點擊挑戰字詞解釋"
+                                                >
+                                                    {part.text}
+                                                </span>
+                                            );
+                                        }
+                                        return <span key={j}>{part.text}</span>;
+                                    })}
+                                </div>
+                            ))}
+                        </div>
+                        <div className="mt-6 p-4 bg-blue-50 text-blue-800 rounded-lg text-sm flex items-start">
+                            <Lightbulb className="mr-2 flex-shrink-0" size={18} />
+                            <p><strong>教學提示：</strong>請點擊詩句中 <span className="bg-amber-200 px-1 rounded font-bold">跳動的字詞</span>，回答選擇題以解鎖字詞解釋。答對後字詞會變成綠色。</p>
+                        </div>
+                    </div>
+
+                    {/* Interaction Panel */}
+                    <div className="w-full md:w-1/3 flex flex-col gap-4">
+                        {selectedWord ? (
+                            <div className="bg-white p-6 rounded-xl shadow-lg border-t-4 border-amber-500 sticky top-24 animate-fade-in-up">
+                                <h3 className="text-2xl font-bold text-amber-900 mb-4 flex items-center">
+                                    <span className="bg-amber-100 px-3 py-1 rounded-lg mr-3 text-3xl">{selectedWord}</span> 
+                                    字詞解釋
+                                </h3>
+                                
+                                {!showExplanation ? (
+                                    <div className="space-y-4">
+                                        <p className="font-medium text-gray-700 mb-4">請問「<span className="font-bold text-amber-700">{selectedWord}</span>」在詩中是什麼意思？</p>
+                                        {vocabData[selectedWord].options.map((opt, idx) => (
+                                            <button
+                                                key={idx}
+                                                onClick={() => handleAnswer(idx)}
+                                                className="w-full text-left p-4 border-2 border-amber-100 rounded-lg hover:border-amber-400 hover:bg-amber-50 transition-colors focus:outline-none text-lg"
+                                            >
+                                                <span className="inline-block w-8 font-bold text-amber-600">{['A', 'B', 'C'][idx]}.</span> {opt}
+                                            </button>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="animate-fade-in-up">
+                                        <div className="flex items-center text-green-600 mb-4 font-bold text-lg bg-green-50 p-3 rounded-lg border border-green-200">
+                                            <CheckCircle className="mr-2" /> 答對了！
+                                        </div>
+                                        <div className="bg-gray-50 p-4 rounded-lg border border-gray-100">
+                                            <p className="text-lg text-gray-800 leading-relaxed">{vocabData[selectedWord].explanation}</p>
+                                        </div>
+                                        <button 
+                                            onClick={() => setSelectedWord(null)}
+                                            className="mt-6 w-full py-3 bg-amber-600 text-white rounded-lg hover:bg-amber-700 font-bold transition-colors shadow-md"
+                                        >
+                                            繼續閱讀
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        ) : (
+                            <div className="bg-white p-8 rounded-xl shadow-lg border border-amber-100 flex flex-col items-center justify-center text-center h-full min-h-[300px] opacity-80">
+                                <BookOpen size={64} className="text-amber-300 mb-4" />
+                                <p className="text-gray-500 text-lg">在左側詩文中點擊<br/><span className="font-bold text-amber-600">跳動的字詞</span><br/>開始學習</p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        // ==========================================
+        // 第二階段：內容大意與情感 (外層 Wrapper 控制重新挑戰)
+        // ==========================================
+        function Tab2Wrapper() {
+            const [resetKey, setResetKey] = useState(0);
+            return (
+                <div key={resetKey} className="relative">
+                    <div className="flex justify-between items-center mb-6">
+                        <h2 className="text-2xl font-bold text-amber-900">第二階段：內容大意與情感</h2>
+                        <button onClick={() => setResetKey(prev => prev + 1)} className="flex items-center text-sm font-bold text-amber-600 hover:text-amber-800 transition bg-white px-3 py-1 rounded-full shadow-sm border border-amber-200">
+                            <RefreshCw size={16} className="mr-1"/> 重新挑戰
+                        </button>
+                    </div>
+                    <Tab2StoryAndEmotion />
+                </div>
+            );
+        }
+
+        function Tab2StoryAndEmotion() {
+            const [stage, setStage] = useState('stage1'); 
+
+            return (
+                <div className="space-y-8">
+                    <div className="flex justify-center mb-8">
+                        <div className="inline-flex bg-amber-200 rounded-full p-1 shadow-inner flex-wrap justify-center">
+                            <button 
+                                className={`px-6 py-2 rounded-full font-bold transition-all ${stage === 'stage1' || stage === 'stage2' ? 'bg-amber-600 text-white shadow-md' : 'text-amber-800 hover:bg-amber-300'}`}
+                                onClick={() => setStage('stage1')}
+                            >
+                                第一部分：雛燕視角 (情節)
+                            </button>
+                            <button 
+                                className={`px-6 py-2 rounded-full font-bold transition-all ${stage === 'stage3' ? 'bg-amber-600 text-white shadow-md' : 'text-amber-800 hover:bg-amber-300'}`}
+                                onClick={() => setStage('stage3')}
+                            >
+                                第二部分：父母視角 (情感折線圖)
+                            </button>
+                        </div>
+                    </div>
+
+                    {(stage === 'stage1' || stage === 'stage2') && <BabySwallowPerspective currentSubStage={stage} setStage={setStage} />}
+                    {stage === 'stage3' && <ParentEmotionChart />}
+                </div>
+            );
+        }
+
+        function BabySwallowPerspective({ currentSubStage, setStage }) {
+            const [errorModal, setErrorModal] = useState({ isOpen: false, hint: "" });
+
+            const mcQuestions = [
+                { q: "燕子父母在哪裡生下四隻小燕子？", options: ["樹枝上", "梁上兩椽間", "地上的草叢中"], correct: 1, cardId: "A", cardDesc: "築巢生兒", hint: "詩句開頭提及「梁上有雙燕... 泥兩椽間」。" },
+                { q: "燕子父母每天為了什麼事情而「心力不知疲」？", options: ["尋找樹枝築巢", "教導小燕子飛行", "四處捕捉青蟲餵食"], correct: 2, cardId: "B", cardDesc: "辛勤餵哺", hint: "詩中提到「青蟲不易捕」及「猶恐巢中飢」。" },
+                { q: "雛燕漸漸長大肥壯後，燕子父母耐心地教牠們什麼？", options: ["鳴叫及飛行", "唱歌和跳舞", "捕捉青蟲的技巧"], correct: 0, cardId: "C", cardDesc: "教導成長", hint: "詩句「喃喃教言語」和後來「一旦羽翼長...」暗示了教導生存的基本技能。" },
+                { q: "雛燕羽翼長成後，做了什麼讓父母「終夜悲」的行為？", options: ["被人捕捉了", "離棄了父母", "生病死去了"], correct: 1, cardId: "D", cardDesc: "四散高飛", hint: "詩句「舉翅不回顧，隨風四散飛」表達了牠們的無情離去。" },
+            ];
+
+            const [unlockedCards, setUnlockedCards] = useState([]);
+            const [currentQ, setCurrentQ] = useState(0);
+
+            const handleMCAnswer = (idx) => {
+                if (idx === mcQuestions[currentQ].correct) {
+                    const newCard = mcQuestions[currentQ];
+                    setUnlockedCards([...unlockedCards, newCard]);
+                    if (currentQ < mcQuestions.length - 1) {
+                        setCurrentQ(currentQ + 1);
+                    } else {
+                        setTimeout(() => setStage('stage2'), 1500);
+                    }
+                } else {
+                    setErrorModal({ isOpen: true, hint: mcQuestions[currentQ].hint });
+                }
+            };
+
+            const [sequence, setSequence] = useState([null, null, null, null]);
+            const [availableCards, setAvailableCards] = useState([]);
+            const [sequenceResult, setSequenceResult] = useState(null);
+
+            useEffect(() => {
+                if (currentSubStage === 'stage2' && availableCards.length === 0 && !sequence.some(v => v !== null)) {
+                    setAvailableCards(["A", "B", "C", "D"].sort(() => Math.random() - 0.5));
+                }
+            }, [currentSubStage]);
+
+            const handlePlaceCard = (cardId) => {
+                const emptyIndex = sequence.indexOf(null);
+                if (emptyIndex !== -1) {
+                    const newSeq = [...sequence];
+                    newSeq[emptyIndex] = cardId;
+                    setSequence(newSeq);
+                    setAvailableCards(availableCards.filter(id => id !== cardId));
+                }
+            };
+
+            const handleRemoveCard = (index) => {
+                const cardId = sequence[index];
+                if (cardId) {
+                    const newSeq = [...sequence];
+                    newSeq[index] = null;
+                    setSequence(newSeq);
+                    setAvailableCards([...availableCards, cardId]);
+                    setSequenceResult(null);
+                }
+            };
+
+            const checkSequence = () => {
+                const correctSeq = ["A", "B", "C", "D"];
+                if (JSON.stringify(sequence) === JSON.stringify(correctSeq)) {
+                    setSequenceResult('success');
+                } else {
+                    setSequenceResult('fail');
+                    setErrorModal({ isOpen: true, hint: "請根據時間先後順序思考：先築巢生兒，然後父母找食物餵哺，接著教導飛行鳴叫，最後雛燕長大飛走。" });
+                }
+            };
+
+            const resetSequence = () => {
+                setSequence([null, null, null, null]);
+                setAvailableCards(["A", "B", "C", "D"].sort(() => Math.random() - 0.5));
+                setSequenceResult(null);
+            };
+
+            const getCardDesc = (id) => mcQuestions.find(q => q.cardId === id)?.cardDesc || "";
+
+            return (
+                <div className="bg-white p-8 rounded-xl shadow-lg border border-amber-100 relative">
+                    <ErrorModal isOpen={errorModal.isOpen} onClose={() => setErrorModal({ isOpen: false, hint: "" })} hint={errorModal.hint} />
+                    
+                    {currentSubStage === 'stage1' ? (
+                        <div className="max-w-3xl mx-auto">
+                            <div className="text-center mb-8">
+                                <h2 className="text-2xl font-bold text-amber-900">第一部分：解鎖情節圖</h2>
+                                <p className="text-gray-600 mt-2">請回答問題，收集雛燕成長過程的情節卡片。</p>
+                            </div>
+                            
+                            {currentQ < mcQuestions.length && unlockedCards.length < mcQuestions.length ? (
+                                <div className="bg-amber-50 p-6 rounded-xl border border-amber-200 animate-fade-in-up">
+                                    <span className="text-sm font-bold text-amber-600 mb-2 block">問題 {currentQ + 1} / {mcQuestions.length}</span>
+                                    <h3 className="text-xl font-bold text-gray-800 mb-6">{mcQuestions[currentQ].q}</h3>
+                                    <div className="space-y-3">
+                                        {mcQuestions[currentQ].options.map((opt, idx) => (
+                                            <button
+                                                key={idx}
+                                                onClick={() => handleMCAnswer(idx)}
+                                                className="w-full text-left p-4 bg-white border-2 border-amber-100 rounded-lg hover:border-amber-400 hover:bg-amber-50 transition-colors text-lg"
+                                            >
+                                                <span className="inline-block w-8 font-bold text-amber-600">{['A', 'B', 'C'][idx]}.</span> {opt}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="text-center p-8 bg-green-50 rounded-xl animate-fade-in-up border border-green-200">
+                                    <CheckCircle size={48} className="text-green-500 mx-auto mb-4" />
+                                    <h3 className="text-2xl font-bold text-green-800">全部卡片已解鎖！</h3>
+                                    <p className="mt-2 text-green-600">準備進入重排情節階段...</p>
+                                </div>
+                            )}
+
+                            <div className="mt-8 border-t border-gray-100 pt-6">
+                                <h4 className="font-bold text-gray-700 mb-4">已收集的卡片：</h4>
+                                <div className="flex gap-4 overflow-x-auto pb-4">
+                                    {unlockedCards.map((card, idx) => (
+                                        <div key={idx} className="bg-amber-100 border-2 border-amber-300 w-32 h-32 flex-shrink-0 flex items-center justify-center rounded-lg shadow-sm font-bold text-amber-900 text-center p-2 animate-fade-in-up">
+                                            {card.cardDesc}
+                                        </div>
+                                    ))}
+                                    {Array.from({ length: mcQuestions.length - unlockedCards.length }).map((_, idx) => (
+                                        <div key={`empty-${idx}`} className="bg-gray-50 border-2 border-dashed border-gray-300 w-32 h-32 flex-shrink-0 flex items-center justify-center rounded-lg text-gray-400">
+                                            ?
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="max-w-4xl mx-auto animate-fade-in-up">
+                            <div className="text-center mb-8">
+                                <h2 className="text-2xl font-bold text-amber-900">重排情節圖</h2>
+                                <p className="text-gray-600 mt-2">請點擊下方的卡片，依照《燕詩》中雛燕成長的先後順序，重新排列。</p>
+                            </div>
+
+                            <div className="flex flex-col md:flex-row justify-center items-center gap-4 md:gap-8 mb-12">
+                                {sequence.map((cardId, index) => (
+                                    <div key={index} className="flex items-center">
+                                        <div 
+                                            onClick={() => handleRemoveCard(index)}
+                                            className={`w-32 h-32 rounded-xl flex items-center justify-center text-center p-3 font-bold cursor-pointer transition-all ${
+                                                cardId 
+                                                    ? 'bg-amber-100 border-2 border-amber-400 text-amber-900 shadow-md hover:bg-amber-200 hover:-translate-y-1' 
+                                                    : 'bg-gray-50 border-2 border-dashed border-gray-300 text-gray-400 hover:bg-gray-100'
+                                            }`}
+                                        >
+                                            {cardId ? getCardDesc(cardId) : `順序 ${index + 1}`}
+                                        </div>
+                                        {index < 3 && <ArrowRight className="hidden md:block mx-2 text-gray-400" />}
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="bg-amber-50 p-6 rounded-xl border border-amber-200 text-center relative min-h-[250px]">
+                                <h4 className="font-bold text-gray-700 mb-4">待排序卡片 (點擊放入上方)：</h4>
+                                <div className="flex flex-wrap justify-center gap-4">
+                                    {availableCards.map(cardId => (
+                                        <button
+                                            key={cardId}
+                                            onClick={() => handlePlaceCard(cardId)}
+                                            className="bg-white border-2 border-amber-300 w-32 h-32 rounded-xl shadow-sm hover:shadow-md hover:border-amber-500 hover:-translate-y-1 transition-all font-bold text-amber-900"
+                                        >
+                                            {getCardDesc(cardId)}
+                                        </button>
+                                    ))}
+                                </div>
+                                
+                                {sequence.every(v => v !== null) && !sequenceResult && (
+                                    <div className="mt-8 animate-fade-in-up">
+                                        <button 
+                                            onClick={checkSequence}
+                                            className="bg-amber-600 text-white px-8 py-3 rounded-full font-bold text-lg hover:bg-amber-700 shadow-lg transition transform hover:scale-105"
+                                        >
+                                            檢查答案
+                                        </button>
+                                    </div>
+                                )}
+
+                                {sequenceResult === 'success' && (
+                                    <div className="mt-8 p-4 bg-green-100 text-green-800 border border-green-300 rounded-lg font-bold flex items-center justify-center text-lg animate-fade-in-up shadow-sm">
+                                        <CheckCircle className="mr-2" /> 排序完全正確！你已掌握了雛燕的成長經過。
+                                    </div>
+                                )}
+
+                                {sequenceResult === 'fail' && (
+                                    <div className="mt-8 flex flex-col items-center animate-fade-in-up">
+                                        <button 
+                                            onClick={resetSequence}
+                                            className="flex items-center bg-gray-200 text-gray-700 px-6 py-2 rounded-full font-bold hover:bg-gray-300 transition"
+                                        >
+                                            <RefreshCw className="mr-2" size={18} /> 重新排列
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        function ParentEmotionChart() {
+            const stages = ["築巢", "育雛", "教導", "離巢", "空巢", "反思"];
+            const wordsBank = ["喜悅", "辛勞", "欣慰", "錯愕", "悲痛", "覺醒", "期待", "擔憂", "驕傲", "無奈", "孤單", "懊悔"];
+            
+            const [selectedWords, setSelectedWords] = useState([null, null, null, null, null, null]);
+            const [levels, setLevels] = useState([null, null, null, null, null, null]);
+            const [activeStage, setActiveStage] = useState(0);
+            const [errorModal, setErrorModal] = useState({ isOpen: false, hint: "" });
+            const [showFeedback, setShowFeedback] = useState(false);
+
+            const handleWordSelect = (word) => {
+                if (activeStage === null) return;
+                const newWords = [...selectedWords];
+                const existingIndex = newWords.indexOf(word);
+                if (existingIndex !== -1) newWords[existingIndex] = null;
+                newWords[activeStage] = word;
+                setSelectedWords(newWords);
+                const nextEmpty = newWords.findIndex(w => w === null);
+                if (nextEmpty !== -1) setActiveStage(nextEmpty);
+            };
+
+            const handleLevelClick = (stageIndex, levelIndex) => {
+                const newLevels = [...levels];
+                const existingIndex = newLevels.indexOf(levelIndex);
+                if (existingIndex !== -1 && existingIndex !== stageIndex) {
+                    newLevels[existingIndex] = null;
+                }
+                newLevels[stageIndex] = levelIndex;
+                setLevels(newLevels);
+            };
+
+            const allWordsSelected = selectedWords.every(w => w !== null);
+            const allLevelsSelected = levels.every(l => l !== null);
+
+            const checkChart = () => {
+                if (!allWordsSelected || !allLevelsSelected) {
+                    setErrorModal({ isOpen: true, hint: "請確保每個階段都已選擇一個詞語，並在下方圖表為每個階段設定了不同的情感高度！" });
+                    return;
+                }
+                setShowFeedback(true);
+            };
+
+            const chartWidth = 700;
+            const chartHeight = 300;
+            const paddingX = 60;
+            const paddingY = 40;
+            const gapX = (chartWidth - paddingX * 2) / 5;
+            const gapY = (chartHeight - paddingY * 2) / 5;
+
+            const getPoints = () => {
+                return levels.map((l, i) => {
+                    if (l === null) return null;
+                    return `${paddingX + i * gapX},${paddingY + l * gapY}`;
+                }).filter(p => p !== null).join(' ');
+            };
+
+            return (
+                <div className="bg-white p-8 rounded-xl shadow-lg border border-amber-100 animate-fade-in-up relative">
+                    <ErrorModal isOpen={errorModal.isOpen} onClose={() => setErrorModal({ isOpen: false, hint: "" })} hint={errorModal.hint} />
+                    
+                    <div className="text-center mb-8">
+                        <h2 className="text-2xl font-bold text-amber-900 flex justify-center items-center"><Heart className="mr-2 text-red-500"/> 第二部分：父母情感折線圖</h2>
+                        <p className="text-gray-600 mt-2">請為每個階段選擇最合適的情感詞語（只可選一次），然後點擊圖表設定情感的起伏程度（每層高度均不相同）。</p>
+                    </div>
+
+                    <div className="bg-amber-50 p-6 rounded-xl border border-amber-200 mb-8">
+                        <h3 className="font-bold text-lg text-amber-900 mb-4">步驟一：配對階段詞語</h3>
+                        <div className="grid grid-cols-2 md:grid-cols-6 gap-2 mb-6">
+                            {stages.map((stage, idx) => (
+                                <button
+                                    key={idx}
+                                    onClick={() => setActiveStage(idx)}
+                                    className={`p-3 rounded-lg border-2 text-center transition-all ${activeStage === idx ? 'border-amber-500 bg-white shadow-md transform scale-105' : 'border-gray-200 bg-white hover:border-amber-300'}`}
+                                >
+                                    <div className="text-sm text-gray-500 mb-1">{stage}</div>
+                                    <div className={`font-bold ${selectedWords[idx] ? 'text-amber-700' : 'text-gray-400'}`}>
+                                        {selectedWords[idx] || "點擊選詞"}
+                                    </div>
+                                </button>
+                            ))}
+                        </div>
+                        <div className="flex flex-wrap gap-3 justify-center bg-white p-4 rounded-lg border border-gray-200">
+                            {wordsBank.map(word => {
+                                const isUsed = selectedWords.includes(word);
+                                return (
+                                    <button
+                                        key={word}
+                                        onClick={() => handleWordSelect(word)}
+                                        className={`px-4 py-2 rounded-full font-bold text-sm transition-all shadow-sm ${
+                                            isUsed 
+                                                ? 'bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed' 
+                                                : 'bg-amber-100 text-amber-800 border border-amber-300 hover:bg-amber-500 hover:text-white'
+                                        }`}
+                                        disabled={isUsed}
+                                    >
+                                        {word}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+
+                    <div className="bg-white border-2 border-amber-100 rounded-xl p-4 overflow-x-auto">
+                        <h3 className="font-bold text-lg text-amber-900 mb-4 text-center">步驟二：繪製情感起伏圖 (點擊格線交界點處設定高度)</h3>
+                        <div className="min-w-[600px] relative">
+                            <svg width="100%" height={chartHeight} viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="bg-gray-50 rounded-lg">
+                                {[0,1,2,3,4,5].map(y => (
+                                    <line key={`hline-${y}`} x1={paddingX} y1={paddingY + y * gapY} x2={chartWidth - paddingX} y2={paddingY + y * gapY} stroke="#e5e7eb" strokeWidth="2" />
+                                ))}
+                                {[0,1,2,3,4,5].map(x => (
+                                    <line key={`vline-${x}`} x1={paddingX + x * gapX} y1={paddingY} x2={paddingX + x * gapX} y2={chartHeight - paddingY} stroke="#e5e7eb" strokeWidth="2" strokeDasharray="4" />
+                                ))}
+                                
+                                <text x={paddingX - 15} y={paddingY + 5} fontSize="12" fill="#6b7280" textAnchor="end">高昂 (1)</text>
+                                <text x={paddingX - 15} y={chartHeight - paddingY + 5} fontSize="12" fill="#6b7280" textAnchor="end">低落 (6)</text>
+
+                                <polyline points={getPoints()} fill="none" stroke="#d97706" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="transition-all duration-300" />
+
+                                {[0,1,2,3,4,5].map(stageIdx => 
+                                    [0,1,2,3,4,5].map(levelIdx => {
+                                        const cx = paddingX + stageIdx * gapX;
+                                        const cy = paddingY + levelIdx * gapY;
+                                        const isActive = levels[stageIdx] === levelIdx;
+                                        return (
+                                            <circle 
+                                                key={`p-${stageIdx}-${levelIdx}`}
+                                                cx={cx} cy={cy} r={isActive ? 8 : 12}
+                                                fill={isActive ? "#b45309" : "transparent"}
+                                                stroke={isActive ? "white" : "transparent"}
+                                                strokeWidth="2"
+                                                className={`cursor-pointer transition-all hover:fill-amber-300 ${isActive ? '' : 'hover:r-8 hover:opacity-50'}`}
+                                                onClick={() => handleLevelClick(stageIdx, levelIdx)}
+                                            />
+                                        )
+                                    })
+                                )}
+
+                                {stages.map((stage, idx) => (
+                                    <g key={`label-${idx}`} transform={`translate(${paddingX + idx * gapX}, ${chartHeight - 5})`}>
+                                        <text fontSize="14" fontWeight="bold" fill="#4b5563" textAnchor="middle">{stage}</text>
+                                        <text y="-280" fontSize="14" fill="#92400e" fontWeight="bold" textAnchor="middle" className="bg-white">
+                                            {selectedWords[idx] || "未選"}
+                                        </text>
+                                    </g>
+                                ))}
+                            </svg>
+                        </div>
+                    </div>
+
+                    {!showFeedback && (
+                        <div className="mt-8 flex justify-center">
+                            <button 
+                                onClick={checkChart}
+                                className="bg-green-600 text-white px-8 py-3 rounded-full font-bold text-lg hover:bg-green-700 shadow-lg transition transform hover:scale-105"
+                            >
+                                完成繪製，查看點評
+                            </button>
+                        </div>
+                    )}
+
+                    {showFeedback && (
+                        <div className="mt-8 p-6 bg-blue-50 border border-blue-200 rounded-xl animate-fade-in-up shadow-sm">
+                            <h3 className="text-xl font-bold text-blue-900 mb-4 flex items-center">
+                                <Lightbulb className="mr-2" /> 教師點評
+                            </h3>
+                            <p className="text-gray-700 mb-4 leading-relaxed">
+                                非常好！你成功描繪了燕子父母的情感起伏。文學的解讀沒有單一絕對的答案，但我們可以看到一條清晰的脈絡：<br/><br/>
+                                從最初築巢生兒的<strong>喜悅與期待</strong>（情感高昂），到育雛過程的<strong>辛勞與疲憊</strong>（略有下降但心滿意足），再到雛燕長大時的<strong>欣慰/驕傲</strong>（再次高昂）。然而，當雛燕無情離去時，情感瞬間跌至谷底，變成<strong>錯愕與悲痛</strong>，最終在空巢中感到<strong>孤單與懊悔</strong>（情感最低落）。這條由高至低、大起大落的折線，完美地展現了父母無私奉獻卻換來傷痛的無奈。
+                            </p>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // ==========================================
+        // 第三階段：手法分析 (新增內容)
+        // ==========================================
+        function Tab3Wrapper() {
+            const [resetKey, setResetKey] = useState(0);
+            return (
+                <div key={resetKey} className="relative">
+                    <div className="flex justify-between items-center mb-6">
+                        <h2 className="text-2xl font-bold text-amber-900">第三階段：手法分析</h2>
+                        <button onClick={() => setResetKey(prev => prev + 1)} className="flex items-center text-sm font-bold text-amber-600 hover:text-amber-800 transition bg-white px-3 py-1 rounded-full shadow-sm border border-amber-200">
+                            <RefreshCw size={16} className="mr-1"/> 重新挑戰
+                        </button>
+                    </div>
+                    <Tab3Techniques />
+                </div>
+            );
+        }
+
+        function Tab3Techniques() {
+            const [errorModal, setErrorModal] = useState({ isOpen: false, hint: "" });
+            const [answers, setAnswers] = useState({});
+            const [results, setResults] = useState({});
+
+            const questions = [
+                { id: 1, type: 'mc', title: '辨識借代', question: '詩中「黃口」一詞運用了借代手法，牠借代了什麼？', options: ['黃色的鳥嘴', '幼鳥', '昆蟲'], correct: 1, hint: '黃口是指幼鳥喙邊的黃色，用特徵來借代本身實物。' },
+                { id: 2, type: 'mc', title: '借代作用', question: '承上題，使用借代手法可以突出事物的特徵，使語言更加________。', options: ['複雜', '精煉', '冗長'], correct: 1, hint: '借代能用較少的字詞表達豐富的意思，使語言精煉。' },
+                { id: 3, type: 'mc', title: '辨識擬人', question: '詩中「喃喃教言語」運用了擬人手法，賦予燕子什麼人類行為？', options: ['教導說話', '穿衣打扮', '唱歌跳舞'], correct: 0, hint: '「言語」是指人類的語言和說話行為。' },
+                { id: 4, type: 'mc', title: '擬人作用', question: '擬人手法能賦予燕子人類的感情，使燕子父母的形象更為________。', options: ['冷漠', '生動', '模糊'], correct: 1, hint: '把燕子當作人來寫，讀者會覺得更感人/生動/親切。' },
+                { id: 5, type: 'mc', title: '辨識頂真', question: '哪兩句詩運用了「頂真」手法（前一句的結尾作下一句的開頭）？', options: ['青蟲不易捕，黃口無飽期', '辛勤三十日，母瘦雛漸肥', '爾當反自思：思爾為雛日'], correct: 2, hint: '留意哪一句的第一個字，和上一句的最後一個字相同（「思」字）。' },
+                { id: 6, type: 'mc', title: '頂真作用', question: '運用頂真手法有什麼效果？', options: ['語氣連貫，感情緊湊', '形成強烈反差', '音韻不和諧'], correct: 0, hint: '前後字詞相接，就像說話語氣連貫、一氣呵成一樣。' },
+                { id: 7, type: 'mc', title: '對比分析 (一)', question: '詩中「母瘦雛漸肥」運用了對比手法，突出了什麼？', options: ['雛燕的貪吃與肥胖', '父母無私的奉獻與辛勞', '青蟲的營養價值高'], correct: 1, hint: '母親的「瘦」與孩子的「肥」形成對比，顯示母親把食物和營養都留給了孩子。' },
+                { id: 8, type: 'mc', title: '對比分析 (二)', question: '詩末將「燕子父母今日的悲傷」與「他們昔日背棄父母的行為」作對比，深層作用是？', options: ['帶出因果報應，深化「勸孝」主旨', '純粹描寫自然現象，沒有深意', '批評燕子記性差，忘記了過去'], correct: 0, hint: '作者藉燕子的行為來反思人類，勸喻世人要孝順。' },
+            ];
+
+            const handleMCSelect = (qId, optIdx) => {
+                if (results[qId]) return; // locked if correct
+                setAnswers({ ...answers, [qId]: optIdx });
+            };
+
+            const handleFillChange = (qId, text) => {
+                if (results[qId]) return; // locked if correct
+                setAnswers({ ...answers, [qId]: text });
+            };
+
+            const checkAnswer = (qId) => {
+                const q = questions.find(q => q.id === qId);
+                const userAnswer = answers[qId];
+
+                if (userAnswer === undefined || userAnswer === '') {
+                    setErrorModal({ isOpen: true, hint: "請先填寫或選擇答案！" });
+                    return;
+                }
+
+                let isCorrect = false;
+                if (q.type === 'mc') {
+                    isCorrect = (userAnswer === q.correct);
+                } else if (q.type === 'fill') {
+                    isCorrect = q.correct.includes(userAnswer.trim());
+                }
+
+                if (isCorrect) {
+                    setResults({ ...results, [qId]: true });
+                } else {
+                    setErrorModal({ isOpen: true, hint: q.hint });
+                }
+            };
+
+            return (
+                <div className="bg-white p-8 rounded-xl shadow-lg border border-amber-100 animate-fade-in-up relative">
+                    <ErrorModal isOpen={errorModal.isOpen} onClose={() => setErrorModal({ isOpen: false, hint: "" })} hint={errorModal.hint} />
+                    
+                    <div className="mb-8 p-4 bg-amber-50 rounded-lg border-l-4 border-amber-500 text-amber-900">
+                        <p className="font-bold flex items-center"><Edit3 className="mr-2"/> 寫作手法分析</p>
+                        <p className="text-sm mt-1">白居易在《燕詩》中運用了多種修辭及寫作手法，使詩歌更具感染力。請完成以下8道題目，檢驗你對手法的理解。</p>
+                    </div>
+
+                    <div className="space-y-6">
+                        {questions.map((q, index) => (
+                            <div key={q.id} className={`p-6 rounded-xl border-2 transition-all ${results[q.id] ? 'border-green-300 bg-green-50' : 'border-gray-200 bg-white hover:border-amber-300'}`}>
+                                <div className="flex items-start justify-between">
+                                    <div className="flex-1">
+                                        <div className="flex items-center space-x-2 mb-3">
+                                            <span className="bg-amber-100 text-amber-800 text-xs font-bold px-2 py-1 rounded">第 {index + 1} 題</span>
+                                            <span className="font-bold text-gray-700">{q.title}</span>
+                                            {results[q.id] && <span className="text-green-600 flex items-center text-sm font-bold ml-2"><CheckCircle size={16} className="mr-1"/> 答對了</span>}
+                                        </div>
+                                        <p className="font-medium text-lg text-gray-800 mb-4">{q.question}</p>
+                                        
+                                        {q.type === 'mc' && (
+                                            <div className="space-y-2">
+                                                {q.options.map((opt, optIdx) => (
+                                                    <button
+                                                        key={optIdx}
+                                                        onClick={() => handleMCSelect(q.id, optIdx)}
+                                                        disabled={results[q.id]}
+                                                        className={`w-full text-left p-3 rounded-lg border transition-all ${
+                                                            results[q.id] && answers[q.id] === optIdx ? 'bg-green-100 border-green-400 font-bold text-green-900' :
+                                                            answers[q.id] === optIdx ? 'bg-amber-100 border-amber-500 font-bold text-amber-900' :
+                                                            'bg-gray-50 border-gray-200 hover:bg-amber-50'
+                                                        }`}
+                                                    >
+                                                        <span className="inline-block w-6 text-gray-500 font-bold">{['A', 'B', 'C'][optIdx]}.</span> {opt}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        )}
+
+                                        {q.type === 'fill' && (
+                                            <div className="flex items-center space-x-4">
+                                                <input 
+                                                    type="text" 
+                                                    value={answers[q.id] || ''} 
+                                                    onChange={(e) => handleFillChange(q.id, e.target.value)}
+                                                    disabled={results[q.id]}
+                                                    placeholder="輸入答案..."
+                                                    className={`p-3 border rounded-lg w-48 outline-none focus:ring-2 focus:ring-amber-500 ${results[q.id] ? 'bg-green-100 border-green-400 text-green-900 font-bold' : 'border-gray-300'}`}
+                                                />
+                                            </div>
+                                        )}
+                                    </div>
+                                    
+                                    {!results[q.id] && (
+                                        <div className="ml-4 mt-8">
+                                            <button 
+                                                onClick={() => checkAnswer(q.id)}
+                                                className="bg-amber-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-amber-700 shadow-sm whitespace-nowrap"
+                                            >
+                                                提交
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {Object.keys(results).length === questions.length && (
+                        <div className="mt-8 p-6 bg-green-100 text-green-800 border-2 border-green-400 rounded-xl font-bold flex items-center justify-center text-xl animate-fade-in-up shadow-md">
+                            <CheckCircle className="mr-3" size={32}/> 恭喜你！已完成所有寫作手法的分析。
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // ==========================================
+        // 第四階段：反思與體裁 (原第三頁)
+        // ==========================================
+        function Tab4Wrapper() {
+            const [resetKey, setResetKey] = useState(0);
+            return (
+                <div key={resetKey} className="relative">
+                    <div className="flex justify-between items-center mb-6">
+                        <h2 className="text-2xl font-bold text-amber-900">第四階段：反思與體裁</h2>
+                        <button onClick={() => setResetKey(prev => prev + 1)} className="flex items-center text-sm font-bold text-amber-600 hover:text-amber-800 transition bg-white px-3 py-1 rounded-full shadow-sm border border-amber-200">
+                            <RefreshCw size={16} className="mr-1"/> 重新挑戰
+                        </button>
+                    </div>
+                    <Tab4Reflection />
+                </div>
+            );
+        }
+
+        function Tab4Reflection() {
+            const [errorModal, setErrorModal] = useState({ isOpen: false, hint: "" });
+
+            // Genre Table State
+            const [genreAnswers, setGenreAnswers] = useState({ q1: '', q2: '', q4: null, q5: null });
+            const [genreChecked, setGenreChecked] = useState(false);
+
+            // Rhyme Assignment State
+            const endChars = ['肥', '知', '悲', '孜', '飛', '兒', '疲', '衣', '歸', '時', '飢', '枝', '思']; 
+            const [rhymeG1, setRhymeG1] = useState(['雌']); 
+            const [rhymeG2, setRhymeG2] = useState(['期']); 
+            const [activeRhymeChar, setActiveRhymeChar] = useState(null);
+
+            const handleRhymeBoxClick = (group) => {
+                if (!activeRhymeChar) return;
+                if (group === 1 && !rhymeG1.includes(activeRhymeChar)) {
+                    setRhymeG1([...rhymeG1, activeRhymeChar]);
+                    setRhymeG2(rhymeG2.filter(c => c !== activeRhymeChar));
+                } else if (group === 2 && !rhymeG2.includes(activeRhymeChar)) {
+                    setRhymeG2([...rhymeG2, activeRhymeChar]);
+                    setRhymeG1(rhymeG1.filter(c => c !== activeRhymeChar));
+                }
+                setActiveRhymeChar(null);
+            };
+
+            const unassignedRhymes = endChars.filter(c => !rhymeG1.includes(c) && !rhymeG2.includes(c));
+
+            const checkGenreAnswers = () => {
+                if (genreAnswers.q1.trim() !== '30' && genreAnswers.q1 !== '三十') {
+                    setErrorModal({ isOpen: true, hint: "句數有誤。請重新數一數，全詩共有多少句？（提示：三十）" }); return;
+                }
+                if (genreAnswers.q2.trim() !== '5' && genreAnswers.q2 !== '五') {
+                    setErrorModal({ isOpen: true, hint: "每句字數有誤。「梁上有雙燕」共有幾個字？" }); return;
+                }
+                
+                const targetG1 = ['雌', '兒', '孜', '衣', '枝', '思', '時', '知'];
+                const targetG2 = ['期', '疲', '飢', '肥', '飛', '歸', '悲'];
+                const isG1Correct = targetG1.every(c => rhymeG1.includes(c)) && rhymeG1.length === targetG1.length;
+                const isG2Correct = targetG2.every(c => rhymeG2.includes(c)) && rhymeG2.length === targetG2.length;
+                
+                if (!isG1Correct || !isG2Correct) {
+                    setErrorModal({ isOpen: true, hint: "押韻分類不正確！提示：第一組字詞讀音多近「i/zi」，第二組多近「ei/i」。請再次仔細朗讀分類。" }); return;
+                }
+                if (genreAnswers.q4 !== 1) {
+                    setErrorModal({ isOpen: true, hint: "對仗句有誤。對仗要求兩句的詞性相同、結構對稱。試看「喃喃」對「一一」、「教」對「刷」。" }); return;
+                }
+                if (genreAnswers.q5 !== 2) {
+                    setErrorModal({ isOpen: true, hint: "體裁選擇錯誤。本詩沒有嚴格的平仄要求，且句數超過八句，屬於古詩。" }); return;
+                }
+                setGenreChecked(true);
+            };
+
+            // Author Eval State
+            const [evalAnswer, setEvalAnswer] = useState(null);
+            const [evalChecked, setEvalChecked] = useState(false);
+            const checkEval = (idx) => {
+                setEvalAnswer(idx);
+                if (idx === 1) setEvalChecked(true);
+                else setErrorModal({ isOpen: true, hint: "再想想！作者認為這是一種因果報應，因為牠們當年也這樣對待父母。" });
+            };
+
+            // Reflection State
+            const [ref1, setRef1] = useState('');
+            const [ref1Submitted, setRef1Submitted] = useState(false);
+            const [ref2, setRef2] = useState('');
+            const [ref2Submitted, setRef2Submitted] = useState(false);
+
+            return (
+                <div className="space-y-8 animate-fade-in-up relative">
+                    <ErrorModal isOpen={errorModal.isOpen} onClose={() => setErrorModal({ isOpen: false, hint: "" })} hint={errorModal.hint} />
+                    
+                    {/* Genre Section */}
+                    <div className="bg-white p-8 rounded-xl shadow-lg border border-amber-100">
+                        <h2 className="text-2xl font-bold text-amber-900 mb-6 flex items-center">
+                            <BookOpen className="mr-3" /> 詩歌體裁與特點分析
+                        </h2>
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left border-collapse border-2 border-amber-200 rounded-lg">
+                                <tbody>
+                                    <tr className="border-b border-amber-200">
+                                        <th className="p-4 bg-amber-50 w-1/4 font-bold text-amber-900 border-r border-amber-200">句數</th>
+                                        <td className="p-4">
+                                            <input type="text" value={genreAnswers.q1} onChange={e => setGenreAnswers({...genreAnswers, q1: e.target.value})} className="border border-gray-300 rounded px-3 py-1 w-24 outline-none focus:ring-2 focus:ring-amber-400" placeholder="輸入數字"/> 句
+                                        </td>
+                                    </tr>
+                                    <tr className="border-b border-amber-200">
+                                        <th className="p-4 bg-amber-50 font-bold text-amber-900 border-r border-amber-200">每句字數</th>
+                                        <td className="p-4">
+                                            <input type="text" value={genreAnswers.q2} onChange={e => setGenreAnswers({...genreAnswers, q2: e.target.value})} className="border border-gray-300 rounded px-3 py-1 w-24 outline-none focus:ring-2 focus:ring-amber-400" placeholder="輸入數字"/> 字
+                                        </td>
+                                    </tr>
+                                    <tr className="border-b border-amber-200">
+                                        <th className="p-4 bg-amber-50 font-bold text-amber-900 border-r border-amber-200 align-top">
+                                            押韻<br/>
+                                            <span className="text-xs font-normal text-gray-500 mt-2 block">先點擊下方待選字，再點擊群組框將其放入。</span>
+                                        </th>
+                                        <td className="p-4 bg-gray-50">
+                                            <div className="flex flex-col md:flex-row gap-4 mb-4">
+                                                <div onClick={() => handleRhymeBoxClick(1)} className={`flex-1 border-2 ${activeRhymeChar ? 'border-amber-400 border-dashed cursor-pointer bg-amber-50' : 'border-gray-200 bg-white'} rounded-lg p-3 min-h-[80px]`}>
+                                                    <span className="font-bold text-gray-700 mb-2 block border-b pb-1">韻腳群組一 (提示：雌)</span>
+                                                    <div className="flex flex-wrap gap-2 mt-2">
+                                                        {rhymeG1.map(c => <span key={c} className="bg-blue-100 text-blue-800 px-2 py-1 rounded font-bold">{c}</span>)}
+                                                    </div>
+                                                </div>
+                                                <div onClick={() => handleRhymeBoxClick(2)} className={`flex-1 border-2 ${activeRhymeChar ? 'border-amber-400 border-dashed cursor-pointer bg-amber-50' : 'border-gray-200 bg-white'} rounded-lg p-3 min-h-[80px]`}>
+                                                    <span className="font-bold text-gray-700 mb-2 block border-b pb-1">韻腳群組二 (提示：期)</span>
+                                                    <div className="flex flex-wrap gap-2 mt-2">
+                                                        {rhymeG2.map(c => <span key={c} className="bg-green-100 text-green-800 px-2 py-1 rounded font-bold">{c}</span>)}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="border border-gray-200 p-3 rounded bg-white">
+                                                <span className="text-sm text-gray-500 mb-2 block">待選字 (點擊選取)：</span>
+                                                <div className="flex flex-wrap gap-2">
+                                                    {unassignedRhymes.map(c => (
+                                                        <button 
+                                                            key={c} 
+                                                            onClick={() => setActiveRhymeChar(c === activeRhymeChar ? null : c)}
+                                                            className={`px-3 py-1 rounded border-2 font-bold transition-all ${activeRhymeChar === c ? 'border-amber-500 bg-amber-100 text-amber-900 transform scale-110' : 'border-gray-300 bg-gray-50 hover:bg-gray-200'}`}
+                                                        >
+                                                            {c}
+                                                        </button>
+                                                    ))}
+                                                    {unassignedRhymes.length === 0 && <span className="text-sm text-green-600 font-bold">所有字已分配完畢！</span>}
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr className="border-b border-amber-200">
+                                        <th className="p-4 bg-amber-50 font-bold text-amber-900 border-r border-amber-200">對仗</th>
+                                        <td className="p-4">
+                                            <div className="space-y-2">
+                                                {["四兒日夜長，索食聲孜孜", "喃喃教言語，一一刷毛衣", "舉翅不回顧，隨風四散飛"].map((opt, idx) => (
+                                                    <label key={idx} className="flex items-center space-x-2 cursor-pointer p-2 hover:bg-amber-50 rounded">
+                                                        <input type="radio" name="couplet" checked={genreAnswers.q4 === idx} onChange={() => setGenreAnswers({...genreAnswers, q4: idx})} className="text-amber-600 focus:ring-amber-500 w-4 h-4" />
+                                                        <span>{opt}</span>
+                                                    </label>
+                                                ))}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th className="p-4 bg-amber-50 font-bold text-amber-900 border-r border-amber-200">體裁</th>
+                                        <td className="p-4">
+                                            <div className="flex space-x-4">
+                                                {["五言律詩", "五言絕句", "五言古詩"].map((opt, idx) => (
+                                                    <label key={idx} className="flex items-center space-x-2 cursor-pointer p-2 hover:bg-amber-50 rounded">
+                                                        <input type="radio" name="genre" checked={genreAnswers.q5 === idx} onChange={() => setGenreAnswers({...genreAnswers, q5: idx})} className="text-amber-600 focus:ring-amber-500 w-4 h-4" />
+                                                        <span className={genreAnswers.q5 === idx ? 'font-bold text-amber-800' : ''}>{opt}</span>
+                                                    </label>
+                                                ))}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        {!genreChecked ? (
+                            <div className="mt-6 text-center">
+                                <button onClick={checkGenreAnswers} className="bg-amber-600 text-white px-8 py-3 rounded-full font-bold text-lg hover:bg-amber-700 shadow-md">檢查體裁分析答案</button>
+                            </div>
+                        ) : (
+                            <div className="mt-6 p-4 bg-green-100 text-green-800 border border-green-300 rounded-lg font-bold flex items-center justify-center text-lg animate-fade-in-up">
+                                <CheckCircle className="mr-2" /> 答對了！本詩是一首五言古詩，句數不限，平仄不拘。
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Author Evaluation Section */}
+                    <div className="bg-blue-50 p-8 rounded-xl shadow-lg border border-blue-200">
+                        <h3 className="font-bold text-xl text-blue-900 mb-4 flex items-center"><MessageCircle className="mr-2"/> 作者的評價與說理</h3>
+                        <p className="text-gray-700 leading-relaxed mb-6 font-serif text-lg italic border-l-4 border-blue-400 pl-4 bg-white py-2 shadow-sm rounded-r-lg">
+                            「燕燕爾勿悲！爾當反自思：思爾為雛日，高飛背母時。當時父母念，今日爾應知！」
+                        </p>
+                        <div className="bg-white p-6 rounded-lg border border-gray-200">
+                            <p className="font-bold text-gray-800 mb-4">作者白居易在詩的結尾直接對燕子說話，勸牠們不要悲傷。作者藉此評價燕子今天的悲傷是屬於什麼道理？</p>
+                            <div className="space-y-3">
+                                {["弱肉強食，適者生存", "因果循環，自作自受", "生老病死，自然規律"].map((opt, idx) => (
+                                    <button
+                                        key={idx} onClick={() => checkEval(idx)} disabled={evalChecked}
+                                        className={`w-full text-left p-4 rounded-lg border-2 transition-all font-medium ${
+                                            evalChecked 
+                                                ? (idx === 1 ? 'border-green-500 bg-green-50 text-green-800' : 'border-gray-200 bg-gray-50 text-gray-400')
+                                                : (evalAnswer === idx ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-blue-300 hover:bg-blue-50')
+                                        }`}
+                                    >
+                                        <span className="mr-2">{['A', 'B', 'C'][idx]}.</span> {opt}
+                                        {evalChecked && idx === 1 && <CheckCircle className="inline ml-2 text-green-600" size={18}/>}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Reflection Section */}
+                    <div className="bg-white p-8 rounded-xl shadow-lg border border-amber-100">
+                        <h2 className="text-2xl font-bold text-amber-900 mb-6 flex items-center">
+                            <Lightbulb className="mr-3 text-amber-500" /> 借物抒情：我們的反思
+                        </h2>
+                        <p className="text-gray-600 mb-8">《燕詩》表面上寫燕子，實際上是「借物抒情」，借燕子的遭遇來諷刺當時社會上不孝的人。請回答以下問題：</p>
+
+                        <div className="space-y-8">
+                            <div className="border border-amber-200 rounded-xl overflow-hidden bg-amber-50 shadow-sm">
+                                <div className="p-4 border-b border-amber-200 flex justify-between items-center bg-amber-100">
+                                    <h4 className="font-bold text-amber-900 text-lg">反思題一：總結主旨</h4>
+                                </div>
+                                <div className="p-6">
+                                    <p className="text-gray-800 mb-2 font-medium">綜合整首詩的內容，你認為作者想向讀者帶出什麼道理？（這就是本詩的「主旨」）</p>
+                                    <p className="text-sm text-gray-500 mb-4">提示格式：本詩記敍了⋯⋯，描寫⋯⋯，勸喻/帶出⋯⋯</p>
+                                    <textarea 
+                                        className="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none resize-none bg-white" 
+                                        rows="3" placeholder="請寫下你的答案..."
+                                        value={ref1} onChange={e => setRef1(e.target.value)} disabled={ref1Submitted}
+                                    ></textarea>
+                                    
+                                    {!ref1Submitted ? (
+                                        <button onClick={() => { if(ref1.trim()) setRef1Submitted(true); else setErrorModal({isOpen:true, hint:"請先輸入答案再提交喔！"}); }} className="mt-4 bg-amber-600 text-white px-6 py-2 rounded-lg hover:bg-amber-700 font-bold shadow-sm">提交答案</button>
+                                    ) : (
+                                        <div className="mt-4 p-4 bg-green-50 border-l-4 border-green-500 text-green-900 text-sm animate-fade-in-up">
+                                            <div className="font-bold flex items-center mb-1"><CheckCircle size={16} className="mr-1"/> 參考主旨：</div>
+                                            本詩藉著燕子父母辛勤撫育幼燕，幼燕長大後卻離棄父母的故事，<strong>勸勉世人應體會父母養育之恩，及時行孝，切勿做忘恩負義的人。</strong>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="border border-amber-200 rounded-xl overflow-hidden bg-amber-50 shadow-sm">
+                                <div className="p-4 border-b border-amber-200 flex justify-between items-center bg-amber-100">
+                                    <h4 className="font-bold text-amber-900 text-lg">反思題二：聯繫生活</h4>
+                                </div>
+                                <div className="p-6">
+                                    <p className="text-gray-800 mb-2 font-medium">在日常生活中，我們有沒有曾經做過類似「雛燕」的行為（只顧自己，忽略了父母）？當時父母的感受會是怎樣的？</p>
+                                    <p className="text-sm text-gray-500 mb-4">提示思路：可以想想平時因為要和朋友出去玩、沉迷上網，而拒絕陪伴父母；或者對父母的關心感到不耐煩。</p>
+                                    <textarea 
+                                        className="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none resize-none bg-white" 
+                                        rows="3" placeholder="請寫下你的反思..."
+                                        value={ref2} onChange={e => setRef2(e.target.value)} disabled={ref2Submitted}
+                                    ></textarea>
+
+                                    {!ref2Submitted ? (
+                                        <button onClick={() => { if(ref2.trim()) setRef2Submitted(true); else setErrorModal({isOpen:true, hint:"請先分享你的經歷或反思再提交喔！"}); }} className="mt-4 bg-amber-600 text-white px-6 py-2 rounded-lg hover:bg-amber-700 font-bold shadow-sm">提交答案</button>
+                                    ) : (
+                                        <div className="mt-4 p-4 bg-green-50 border-l-4 border-green-500 text-green-900 text-sm animate-fade-in-up">
+                                            <div className="font-bold flex items-center mb-1"><Heart size={16} className="mr-1 text-green-600"/> 教師回應：</div>
+                                            謝謝你的分享。我們在成長過程中，往往容易把父母的愛視為理所當然。只要我們能像《燕詩》的最後兩句所說的「反自思」，多站在父母的角度體會他們的感受，並及時表達關心，這就是最好的一課了。
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // --- 渲染應用程式 ---
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
